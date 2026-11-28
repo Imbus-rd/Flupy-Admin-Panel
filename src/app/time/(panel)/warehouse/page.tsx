@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { FileDown } from "lucide-react";
 import { apiFetch, ApiError, getApiBase } from "@/lib/api";
 import { useAuth } from "@/lib/AuthProvider";
 import { useI18n } from "@/lib/i18n";
@@ -109,6 +110,7 @@ export default function WarehousePage() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageUnavailable, setImageUnavailable] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const importDialogRef = useRef<HTMLDialogElement>(null);
 
   const load = useCallback(async (next: Filters) => {
     if (!token) return;
@@ -144,6 +146,17 @@ export default function WarehousePage() {
   }, [token, load, loadOptions]);
 
   useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl); }, [imageUrl]);
+
+  useEffect(() => {
+    if (!importOpen) return;
+    const dialog = importDialogRef.current;
+    const previousFocus = document.activeElement;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
+  }, [importOpen]);
 
   const summary = useMemo(() => ({
     matched: rows.filter((r) => r.comparisonStatus === "MATCHED").length,
@@ -248,9 +261,10 @@ export default function WarehousePage() {
   return <div className="space-y-5">
     <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div><h1 className="text-2xl font-bold text-white">{t("warehouseTitle")}</h1><p className="mt-1 text-sm text-slate-400">{t("warehouseSubtitle")}</p></div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2 sm:justify-end">
         <button onClick={() => void refresh()} disabled={busy} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-200 hover:border-teal-400/30 disabled:opacity-40">{busy ? t("loading") : t("warehouseRefresh")}</button>
         <button onClick={() => setImportOpen(true)} className="rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-teal-400">{t("warehouseImport")}</button>
+        <a href="/templates/plantilla-almacen-series.xlsx" download="Plantilla_Almacen_Series_Flupy.xlsx" className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-200 hover:border-teal-400/30"><FileDown size={16} aria-hidden="true" />{t("warehouseDownloadTemplate")}</a>
         <button onClick={() => void exportExcel()} disabled={!rows.length} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-200 hover:border-teal-400/30 disabled:opacity-40">{t("warehouseExport")}</button>
       </div>
     </header>
@@ -282,7 +296,16 @@ export default function WarehousePage() {
       {!rows.length && <p className="p-8 text-center text-sm text-slate-500">{busy ? t("loading") : t("noData")}</p>}
     </section>
 
-    {importOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"><div className="ui-card w-full max-w-lg p-6"><h2 className="text-lg font-semibold">{t("warehouseImportTitle")}</h2><p className="mt-1 text-sm text-slate-400">{t("warehouseImportHint")}</p><select className={`${field} mt-4`} value={importRegion} onChange={(e) => setImportRegion(e.target.value)}><option value="">{t("warehouseRegionFromFile")}</option>{options.regions.map((v) => <option key={v}>{v}</option>)}</select><input ref={inputRef} type="file" accept=".xlsx,.csv" onChange={(e) => setImportFile(e.target.files?.[0] || null)} className="mt-4 block w-full text-sm text-slate-300"/><div className="mt-5 flex justify-end gap-2"><button onClick={() => setImportOpen(false)} className="rounded-lg border border-white/10 px-4 py-2 text-sm">{t("cancel")}</button><button onClick={() => void submitImport()} disabled={!importFile || busy} className="rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40">{t("warehouseImport")}</button></div></div></div>}
+    {importOpen && <dialog ref={importDialogRef} aria-labelledby="warehouse-import-title" aria-describedby="warehouse-import-hint" onCancel={() => setImportOpen(false)} className="m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-lg border border-white/15 bg-[#0b111b] p-6 text-slate-100 shadow-2xl backdrop:bg-black/80">
+      <h2 id="warehouse-import-title" className="text-lg font-semibold">{t("warehouseImportTitle")}</h2>
+      <p id="warehouse-import-hint" className="mt-1 text-sm text-slate-400">{t("warehouseImportHint")}</p>
+      <select aria-label={t("employeesRegion")} className={`${field} mt-4`} value={importRegion} onChange={(e) => setImportRegion(e.target.value)}><option value="">{t("warehouseRegionFromFile")}</option>{options.regions.map((v) => <option key={v}>{v}</option>)}</select>
+      <input ref={inputRef} type="file" aria-label={t("warehouseImport")} accept=".xlsx,.csv" onChange={(e) => setImportFile(e.target.files?.[0] || null)} className="mt-4 block w-full min-w-0 text-sm text-slate-300"/>
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <button onClick={() => setImportOpen(false)} className="rounded-lg border border-white/10 px-4 py-2 text-sm">{t("cancel")}</button>
+        <button onClick={() => void submitImport()} disabled={!importFile || busy} className="rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40">{t("warehouseImport")}</button>
+      </div>
+    </dialog>}
 
     {(imageUrl || imageUnavailable) && <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4" onClick={() => { if (imageUrl) URL.revokeObjectURL(imageUrl); setImageUrl(null); setImageUnavailable(false); }}><div className="max-h-[90vh] max-w-5xl" onClick={(e) => e.stopPropagation()}>{imageUnavailable ? <div className="rounded-xl border border-rose-400/20 bg-slate-950 p-10 text-center text-rose-300">{t("warehouseImageUnavailable")}</div> : <Image unoptimized src={imageUrl || ""} alt={t("warehouseSerialImage")} width={1600} height={1200} className="max-h-[85vh] max-w-full object-contain" />}</div></div>}
   </div>;
