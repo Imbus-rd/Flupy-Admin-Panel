@@ -13,6 +13,7 @@ const nav = [
   { href: "/services/dashboard?tab=services", label: "Servicios" },
   { href: "/services/dashboard?tab=plans", label: "Planes" },
   { href: "/services/dashboard?tab=providers", label: "Proveedores" },
+  { href: "/services/documents", label: "Documentos" },
   { href: "/services/dashboard?tab=clients", label: "Clientes" },
   { href: "/services/dashboard?tab=orders", label: "Ordenes" },
 ];
