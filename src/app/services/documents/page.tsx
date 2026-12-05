@@ -28,14 +28,14 @@ type ProviderDoc = {
 };
 
 const TABS: { key: DocStatus; label: string }[] = [
+  { key: "approved", label: "Vigentes" },
+  { key: "rejected", label: "Revocados" },
   { key: "pending", label: "Pendientes" },
-  { key: "approved", label: "Aprobados" },
-  { key: "rejected", label: "Rechazados" },
 ];
 
 export default function DocumentsPage() {
   const { token } = useServicesAuth();
-  const [status, setStatus] = useState<DocStatus>("pending");
+  const [status, setStatus] = useState<DocStatus>("approved");
   const [docs, setDocs] = useState<ProviderDoc[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -80,7 +80,9 @@ export default function DocumentsPage() {
           ? res.provider_verified
             ? "Aprobado. El proveedor quedó verificado"
             : "Documento aprobado"
-          : "Documento rechazado"
+          : res.provider_verified
+            ? "Documento revocado"
+            : "Documento revocado. El proveedor ya no está verificado"
       );
       setRejecting(null);
       setPreview(null);
@@ -101,7 +103,7 @@ export default function DocumentsPage() {
         <div>
           <h1 className="text-xl font-semibold text-white">Validación de documentos</h1>
           <p className="mt-1 text-sm text-slate-400">
-            El proveedor queda verificado cuando su documento de identidad y su foto están aprobados.
+            Los documentos se aprueban al subirlos. Puedes revisarlos y revocarlos: sin documento de identidad y foto vigentes, el proveedor deja de estar verificado.
           </p>
         </div>
         <form
@@ -191,7 +193,7 @@ export default function DocumentsPage() {
                         onClick={() => { setRejecting(d); setReason(""); }}
                         className="flex-1 rounded-xl bg-rose-500/20 px-3 py-2 text-sm font-medium text-rose-100 transition hover:bg-rose-500/30 disabled:opacity-50"
                       >
-                        Rechazar
+                        {d.status === "approved" ? "Revocar" : "Rechazar"}
                       </button>
                     )}
                   </div>
@@ -219,7 +221,7 @@ export default function DocumentsPage() {
       {rejecting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-slate-900 p-5">
-            <h2 className="text-base font-semibold text-white">Rechazar {kind(rejecting).toLowerCase()}</h2>
+            <h2 className="text-base font-semibold text-white">{rejecting.status === "approved" ? "Revocar" : "Rechazar"} {kind(rejecting).toLowerCase()}</h2>
             <p className="mt-1 text-xs text-slate-400">{rejecting.full_name}</p>
             <textarea
               value={reason}
@@ -243,7 +245,7 @@ export default function DocumentsPage() {
                 onClick={() => review(rejecting, "rejected", reason)}
                 className="rounded-xl bg-rose-500/30 px-4 py-2 text-sm font-medium text-rose-50 disabled:opacity-50"
               >
-                Rechazar
+                {rejecting.status === "approved" ? "Revocar" : "Rechazar"}
               </button>
             </div>
           </div>
