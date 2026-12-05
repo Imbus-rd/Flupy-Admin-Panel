@@ -158,14 +158,14 @@ export default function DocumentsPage() {
                     <p className="text-xs text-rose-300">Motivo: {d.rejection_reason}</p>
                   ) : null}
                   <div className="flex gap-2 pt-3">
-                    {d.status !== "approved" && (
+                    {(d.status !== "approved" || !d.is_verified) && (
                       <button
                         type="button"
                         disabled={busyId === d.id}
                         onClick={() => review(d, "approved")}
                         className="flex-1 rounded-xl bg-emerald-500/20 px-3 py-2 text-sm font-medium text-emerald-100 transition hover:bg-emerald-500/30 disabled:opacity-50"
                       >
-                        Aprobar
+                        {d.status === "approved" ? "Confirmar y verificar" : "Aprobar"}
                       </button>
                     )}
                     {d.status !== "rejected" && (
