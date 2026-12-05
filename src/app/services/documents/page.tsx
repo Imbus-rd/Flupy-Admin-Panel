@@ -44,13 +44,15 @@ export default function DocumentsPage() {
   const [rejecting, setRejecting] = useState<ProviderDoc | null>(null);
   const [reason, setReason] = useState("");
   const [snack, setSnack] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     try {
       const res = await servicesFetch<{ documents: ProviderDoc[]; total: number }>(
-        `/api/admin/documents?status=${status}`,
+        `/api/admin/documents?status=${status}${search ? `&q=${encodeURIComponent(search)}` : ""}`,
         { token }
       );
       setDocs(res.documents);
@@ -60,7 +62,7 @@ export default function DocumentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [token, status]);
+  }, [token, status, search]);
 
   useEffect(() => {
     load();
@@ -102,6 +104,20 @@ export default function DocumentsPage() {
             El proveedor queda verificado cuando su documento de identidad y su foto están aprobados.
           </p>
         </div>
+        <form
+          onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}
+          className="flex gap-2"
+        >
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar por nombre o correo"
+            className="w-56 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-sm text-white outline-none focus:border-teal-400/40"
+          />
+          <button type="submit" className="rounded-xl border border-white/[0.1] px-3 py-1.5 text-sm text-slate-200 hover:text-white">
+            Buscar
+          </button>
+        </form>
         <div className="flex gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1">
           {TABS.map((t) => (
             <button
