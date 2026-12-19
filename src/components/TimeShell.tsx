@@ -24,6 +24,7 @@ const nav = [
   { href: "/time/geofences", key: "navGeofences" },
   { href: "/time/reports", key: "navReports" },
   { href: "/time/warehouse", key: "navWarehouse" },
+  { href: "/time/notifications", key: "navNotifications", adminOnly: true },
   { href: "/time/profile", key: "navProfile" },
   { href: "/time/help", key: "navHelp" }
 ];
@@ -47,6 +48,7 @@ export function TimeShell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
   const { logout, employee } = useAuth();
   const visibleNav = nav.filter((item) => {
+    if (item.adminOnly && employee?.role !== "ADMIN") return false;
     if (employee?.role === "WAREHOUSE") return warehousePaths.has(item.href);
     if (employee?.role === "SUPERVISOR") return supervisorPaths.has(item.href);
     return item.href !== "/time/warehouse" || employee?.role === "ADMIN";

@@ -1,7 +1,8 @@
 "use client";
 
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {CloudDownload,LoaderCircle,Plus,RefreshCw,X,Mail,Phone,Trash2} from 'lucide-react';
+import {Plus,RefreshCw,X,Mail,Phone,Trash2} from 'lucide-react';
+import {useProductionSync} from '@/components/useProductionSync';
 import {useAuth} from '@/lib/AuthProvider';
 import {apiFetch} from '@/lib/api';
 import {CalendarDateField} from '@/components/CalendarDateField';
@@ -9,8 +10,6 @@ import {CalendarDateField} from '@/components/CalendarDateField';
 type Order={productionId:number;id?:string;orderNumber:string;workDate:string|null;technicianCard:string;technicianName:string;technicianEmail:string|null;supervisorName:string;supervisorCard:string;region:string;process:string;workName:string;customerName:string;contact1:string;contact2:string;contact3:string;priority:string;status?:string;inspectionId?:string|null};
 type Pool={id:string;title:string;notes:string|null;region:string;status:string;assigneeName:string;assigneeRole:string;total?:number;pending?:number;completed?:number;inProgress?:number};
 type Options={assignees:{id:string;card:string;name:string;role:string;region:string|null}[];facets:{region:string;process:string;supervisorCard:string;supervisorName:string}[];scopedRegion:string|null};
-type SyncStatus={running:boolean;phase:string;region?:string;error?:string;counts?:{inserted:number;updated:number;unchanged:number}};
-const syncUrl='/inspection-dispatch/production-sync';
 const initial={fromDate:'',toDate:'',order:'',technician:'',supervisor:'',region:'',process:''};
 const field='h-11 min-w-0 w-full rounded-lg border border-white/10 bg-[#080d15] px-3 text-sm text-white';
 const labels:Record<string,string>={ACTIVE:'Activo',CANCELLED:'Cancelado',COMPLETED:'Completada',IN_PROGRESS:'En proceso',PENDING:'Pendiente',UNAVAILABLE:'No disponible',ADMIN:'Administrador',SUPERVISOR:'Supervisor',INSPECTOR:'Inspector',WAREHOUSE:'Almacén (consulta)'};
@@ -21,15 +20,11 @@ export default function InspectionDispatchPage(){
   const {token,employee}=useAuth();
   const [filters,setFilters]=useState(initial),[options,setOptions]=useState<Options>({assignees:[],facets:[],scopedRegion:null});
   const [rows,setRows]=useState<Order[]>([]),[total,setTotal]=useState(0),[truncated,setTruncated]=useState(false),[selected,setSelected]=useState<number[]>([]);
-  const [pools,setPools]=useState<Pool[]>([]),[tab,setTab]=useState('orders'),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [pools,setPools]=useState<Pool[]>([]),[tab,setTab]=useState('orders'),[loading,setBusy]=useState(false),[error,setError]=useState('');
   const [create,setCreate]=useState(false),[notes,setNotes]=useState(''),[assigneeId,setAssigneeId]=useState('');
   const [detail,setDetail]=useState<{pool:Pool;items:Order[];revision:string}|null>(null),[confirmCancel,setConfirmCancel]=useState<string|null>(null);
   const [editingPool,setEditingPool]=useState<{pool:Pool;revision:string}|null>(null);
   const [removeOrder,setRemoveOrder]=useState<Order|null>(null);
-  const syncDialog=useRef<HTMLDialogElement>(null);
-  const [syncPhase,setSyncPhase]=useState(''),[syncResult,setSyncResult]=useState('');
-  const syncController=useRef<AbortController|null>(null);
-  useEffect(()=>()=>{syncController.current?.abort();},[token]);
   const editIntent=useRef<{body:string;id:string}|null>(null);
   const intent=useRef<{body:string;id:string}|null>(null);
   const chosen=rows.filter(r=>selected.includes(r.productionId)),region=chosen[0]?.region||'';
@@ -44,35 +39,18 @@ export default function InspectionDispatchPage(){
     }catch(e){setRows([]);setTotal(0);setTruncated(false);setError(e instanceof Error?e.message:'No se pudo consultar el despacho.');}finally{setBusy(false);}
   },[token,employee?.role]);
   const loadRef=useRef(load);loadRef.current=load;
-  async function updateProduction(){
-    if(!token||busy||syncController.current)return;
-    syncDialog.current?.close();
-    const controller=new AbortController(),signal=controller.signal;
-    syncController.current=controller;
-    setBusy(true);setError('');setSyncResult('');setSyncPhase('Iniciando actualización…');
-    try{
-      const {id}=await apiFetch<{id:string}>(syncUrl,{token,method:'POST',signal});
-      for(;;){
-        await new Promise(resolve=>setTimeout(resolve,2000));
-        if(signal.aborted)return;
-        const status=await apiFetch<SyncStatus>(syncUrl+'/'+id,{token,signal});
-        if(status.running){setSyncPhase(status.phase);continue;}
-        if(status.error||!status.counts)throw new Error(status.error||'No se pudo confirmar la actualización.');
-        const {inserted,updated,unchanged}=status.counts;
-        setSyncResult(`Producción actualizada${status.region?' · '+status.region:''}: ${inserted} nuevas · ${updated} actualizadas · ${unchanged} sin cambios.`);
-        setSyncPhase('Actualizando despacho…');
-        const refreshed=await apiFetch<Options>('/inspection-dispatch/options',{token,signal});
-        if(signal.aborted)return;
-        setOptions(refreshed);
-        await load(filters);
-        break;
-      }
-    }catch(e){
-      if(!signal.aborted)setError(e instanceof Error && !(e instanceof TypeError)?e.message:'Se perdió la conexión. Consulte el despacho antes de volver a sincronizar.');
-    }finally{
-      syncController.current=null;setSyncPhase('');setBusy(false);
+  const sync=useProductionSync({
+    disabled:loading||!!editingPool,
+    clearsSelection:selected.length>0,
+    onStart:()=>setError(''),
+    onSynced:async signal=>{
+      const refreshed=await apiFetch<Options>('/inspection-dispatch/options',{token,signal});
+      if(signal.aborted)return;
+      setOptions(refreshed);
+      await load(filters);
     }
-  }
+  });
+  const busy=loading||sync.running;
   useEffect(()=>{
     if(!token||employee?.role!=='ADMIN')return;
     let current=true;
@@ -103,23 +81,11 @@ export default function InspectionDispatchPage(){
   const supervisors=[...new Map(options.facets.filter(f=>!filters.region||f.region===filters.region).filter(f=>f.supervisorCard).map(f=>[f.supervisorCard,f])).values()];
   return <div className="min-w-0 space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-3"><h1 className="text-2xl font-bold">Despacho de inspecciones</h1><div className="flex flex-wrap gap-2">
-      <button disabled={busy||!!syncPhase||!!editingPool} onClick={()=>syncDialog.current?.showModal()} className="flex items-center gap-2 rounded-lg border border-sky-400/30 bg-sky-400/10 px-3 py-2 text-sm font-semibold text-sky-200 disabled:opacity-50">
-        {syncPhase?<LoaderCircle size={18} className="animate-spin"/>:<CloudDownload size={18}/>}
-        {syncPhase?'Actualizando…':'Actualizar producción'}
-      </button>
-      <button title="Actualizar despacho" aria-label="Actualizar despacho" disabled={busy} onClick={()=>void load(filters)} className="rounded-lg border border-white/15 p-3 disabled:opacity-40"><RefreshCw size={18} className={busy&&!syncPhase?'animate-spin':''}/></button>
+      {sync.button}
+      <button title="Actualizar despacho" aria-label="Actualizar despacho" disabled={busy} onClick={()=>void load(filters)} className="rounded-lg border border-white/15 p-3 disabled:opacity-40"><RefreshCw size={18} className={loading?'animate-spin':''}/></button>
       {editingPool?<><button disabled={busy||!selected.length||region!==editingPool.pool.region} onClick={()=>void editPoolOrders(editingPool.pool.id,editingPool.revision,selected,[])} className="flex items-center gap-2 rounded-lg bg-teal-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"><Plus size={17}/>Agregar al pool ({selected.length})</button><button disabled={busy} onClick={()=>{setEditingPool(null);setSelected([]);}} className="text-sm text-slate-300">Cancelar selección</button></>:<button disabled={busy||!selected.length} onClick={()=>{setCreate(true);setError('');}} className="flex items-center gap-2 rounded-lg bg-teal-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40"><Plus size={17}/>Crear pool ({selected.length})</button>}
     </div></header>
-    <dialog ref={syncDialog} aria-labelledby="production-title" className="m-auto w-[min(92vw,28rem)] rounded-lg border border-white/15 bg-[#0b1019] p-5 text-white shadow-xl backdrop:bg-black/75">
-      <h2 id="production-title" className="text-lg font-semibold">¿Actualizar producción?</h2>
-      <p className="mt-3 text-sm text-slate-300">Se sincronizará la hoja completa de Google Sheets, sin limitarla a los filtros visibles. Las órdenes ausentes se conservarán.</p>
-      {selected.length>0&&<p className="mt-2 text-sm text-amber-200">Al recargar el despacho se quitará la selección actual.</p>}
-      <div className="mt-5 flex flex-wrap justify-end gap-3">
-        <button onClick={()=>syncDialog.current?.close()} className="rounded-lg border border-white/15 px-4 py-2 text-sm">Cancelar</button>
-        <button disabled={busy} onClick={()=>void updateProduction()} className="rounded-lg bg-teal-400 px-4 py-2 text-sm font-semibold text-slate-950">Sincronizar</button>
-      </div>
-    </dialog>
-    {(syncPhase||syncResult)&&<p role="status" className="border-l-2 border-teal-400 pl-3 text-sm text-teal-200">{syncPhase||syncResult}</p>}
+    {sync.feedback}
     {editingPool&&<p className="border-l-2 border-sky-400 pl-3 text-sm text-sky-200">Agregar órdenes a {editingPool.pool.title} · {editingPool.pool.region}</p>}
     {options.scopedRegion&&<p className="text-xs text-amber-200">Región asignada: {options.scopedRegion}</p>}
     {error&&<p role="alert" className="border-l-2 border-rose-400 pl-3 text-sm text-rose-300">{error}</p>}

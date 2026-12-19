@@ -9,6 +9,7 @@ import { InspectionPhotoReview } from "@/components/InspectionPhotoReview";
 import { inspectionPhotoReview, inspectionPhotoTitle, inspectionFindingCount, type InspectionReviewPhoto } from "@/lib/inspectionPhotoReview";
 import { OnlineInspectionTargets } from "@/components/OnlineInspectionTargets";
 import { InspectionToolConfiguration } from "@/components/InspectionToolConfiguration";
+import { useProductionSync } from "@/components/useProductionSync";
 import { QualityErrorCatalogAdmin } from "@/components/QualityErrorCatalogAdmin";
 import { OnlineAccompanimentReview, type AccompanimentReview } from "@/components/OnlineAccompanimentReview";
 import { apiFetch, ApiError, mediaUrl } from "@/lib/api";
@@ -234,6 +235,8 @@ export default function InspectionsPage() {
     setTargetsRefresh(value => value + 1);
     await Promise.all([loadOptions(), load(filters)]);
   }
+
+  const sync = useProductionSync({ disabled: busy, onSynced: refresh });
 
   async function openDetail(id: string) {
     if (!token) return;
@@ -485,18 +488,22 @@ export default function InspectionsPage() {
   </section>;
 
   return <div className="space-y-5">
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <header className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold text-white">{modeTitle}</h1>
         <p className="mt-1 text-sm text-slate-400">{modeSubtitle}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {mode === "ONLINE" && employee?.role === "ADMIN" && token && <InspectionToolConfiguration token={token}/>}
+        {mode === "ONLINE" && employee?.role === "ADMIN" && token && <>
+          <InspectionToolConfiguration token={token}/>
+          {sync.button}
+        </>}
         {mode === "OFFLINE" && employee?.role === "ADMIN" && token && <QualityErrorCatalogAdmin token={token}/>}
-        <button onClick={() => void refresh()} disabled={busy} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-200 hover:border-teal-400/30 disabled:opacity-40">{busy ? t("loading") : t("inspectionRefresh")}</button>
+        <button onClick={() => void refresh()} disabled={busy || sync.running} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-200 hover:border-teal-400/30 disabled:opacity-40">{busy ? t("loading") : t("inspectionRefresh")}</button>
         <button onClick={() => void exportExcel()} disabled={!rows.length} className="rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-teal-400 disabled:opacity-40">{t("inspectionExport")}</button>
       </div>
     </header>
+    {mode === "ONLINE" && sync.feedback}
 
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       {cards.map(([key, value, color]) => <div key={String(key)} className="ui-card p-4"><p className="text-xs uppercase text-slate-500">{t(String(key))}</p><p className={`mt-1 text-2xl font-bold ${color}`}>{value}</p></div>)}
