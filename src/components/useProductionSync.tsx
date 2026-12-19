@@ -16,13 +16,14 @@ type SyncStatus = {
 type SyncOptions = {
   disabled: boolean;
   clearsSelection?: boolean;
+  allowSupervisor?: boolean;
   onStart?: () => void;
   onSynced: (signal: AbortSignal) => Promise<void>;
 };
 
 const syncUrl = "/inspection-dispatch/production-sync";
 
-export function useProductionSync({ disabled, clearsSelection, onStart, onSynced }: SyncOptions) {
+export function useProductionSync({ disabled, clearsSelection, allowSupervisor = false, onStart, onSynced }: SyncOptions) {
   const { token, employee } = useAuth();
   const dialog = useRef<HTMLDialogElement>(null);
   const active = useRef<AbortController | null>(null);
@@ -30,7 +31,7 @@ export function useProductionSync({ disabled, clearsSelection, onStart, onSynced
   const [phase, setPhase] = useState("");
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
-  const permitted = employee?.role === "ADMIN" && !!token;
+  const permitted = !!token && (employee?.role === "ADMIN" || (allowSupervisor && employee?.role === "SUPERVISOR"));
 
   // Refresh the current filters, even if they changed while Sheets was syncing.
   useEffect(() => { refresh.current = onSynced; }, [onSynced]);

@@ -236,7 +236,7 @@ export default function InspectionsPage() {
     await Promise.all([loadOptions(), load(filters)]);
   }
 
-  const sync = useProductionSync({ disabled: busy, onSynced: refresh });
+  const sync = useProductionSync({ disabled: busy, allowSupervisor: mode === "ONLINE", onSynced: refresh });
 
   async function openDetail(id: string) {
     if (!token) return;
@@ -494,10 +494,8 @@ export default function InspectionsPage() {
         <p className="mt-1 text-sm text-slate-400">{modeSubtitle}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {mode === "ONLINE" && employee?.role === "ADMIN" && token && <>
-          <InspectionToolConfiguration token={token}/>
-          {sync.button}
-        </>}
+        {mode === "ONLINE" && employee?.role === "ADMIN" && token && <InspectionToolConfiguration token={token}/>}
+        {mode === "ONLINE" && sync.button}
         {mode === "OFFLINE" && employee?.role === "ADMIN" && token && <QualityErrorCatalogAdmin token={token}/>}
         <button onClick={() => void refresh()} disabled={busy || sync.running} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-slate-200 hover:border-teal-400/30 disabled:opacity-40">{busy ? t("loading") : t("inspectionRefresh")}</button>
         <button onClick={() => void exportExcel()} disabled={!rows.length} className="rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-teal-400 disabled:opacity-40">{t("inspectionExport")}</button>
