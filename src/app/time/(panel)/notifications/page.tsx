@@ -20,6 +20,7 @@ import { useI18n } from "@/lib/i18n";
 
 type Rule = { email: boolean; push: boolean; sources: string[]; ids: string[]; external: string[] };
 type EventRow = {
+  channel?: "email" | "push";
   key: string;
   name: string;
   options: string[];
@@ -55,6 +56,10 @@ const btn =
 const primary =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-teal-400 px-4 text-sm font-semibold text-slate-950 hover:bg-teal-300 disabled:opacity-50";
 const english: Record<string, string> = {
+  OPS_ERROR: "Tracking · Quality error per order",
+  OPS_AUTOQR: "Tracking · Missing AutoQR",
+  OPS_MISSING: "Tracking · Missing orders summary",
+  OPS_LATE: "Tracking · Late arrivals report",
   LATE: "Late arrival",
   REMINDER: "Workday reminder",
   CLOSED: "Automatic workday closure",
@@ -216,7 +221,7 @@ function Editor({
                   <Toggle
                     label={k === "email" ? tr("Correo", "Email") : "Push"}
                     on={rule[k]}
-                    change={(v) => setRule({ ...rule, [k]: v })}
+                    change={item.channel && item.channel !== k ? undefined : (v) => setRule({ ...rule, [k]: v })}
                   />
                 </div>
               ))}
@@ -237,6 +242,7 @@ function Editor({
                 </label>
               ))}
             </div>
+            {item.channel !== "push" && <>
             <div>
               <label className="font-semibold" htmlFor="people">
                 {tr("Usuarios adicionales", "Additional users")} ({selected.size})
@@ -318,6 +324,7 @@ function Editor({
                 )}
               </label>
             )}
+            </>}
           </fieldset>
         )}
         {error && (
@@ -728,7 +735,7 @@ export default function NotificationsPage() {
                     <Toggle
                       label={name(item) + " · " + (k === "email" ? tr("Correo", "Email") : "Push")}
                       on={item.rule[k]}
-                      change={item.locked ? undefined : () => edit(item, k)}
+                      change={item.locked || (item.channel && item.channel !== k) ? undefined : () => edit(item, k)}
                     />
                   </div>
                 ))}

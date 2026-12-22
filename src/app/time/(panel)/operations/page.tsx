@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Eye, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { CalendarDateField } from "@/components/CalendarDateField";
+import { OperationAlerts } from "./OperationAlerts";
 import { QualityLightbox, type LightboxPhoto } from "@/components/QualityLightbox";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/AuthProvider";
@@ -161,12 +162,16 @@ export default function OperationsPage() {
               onChange={e => change(tab === "orders" ? { order: e.target.value } : { quality: e.target.value })} />
           </label>
         </>}
-        <button className={action + " sm:ml-auto"} disabled={busy || !records.length} onClick={async () => {
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
+        <OperationAlerts tab={tab} filters={filters} fromDate={request.from} toDate={request.to}
+          count={tab === "attendance" ? r.late : tab === "orders" ? r.orders.length - r.uploaded : r.errors.length}/>
+        <button className={action} disabled={busy || !records.length} onClick={async () => {
           setBusy(true); setNotice("");
           try { await download(headers, records.map(cells), tabs[tab]); }
           catch { setNotice(tr("No se pudo exportar el informe.", "Export failed.")); }
           finally { setBusy(false); }
         }}><Download size={16}/>{t("attendanceExportExcel")}</button>
+        </div>
       </div>
       <dl className="flex flex-wrap gap-x-5 gap-y-4 border-y border-white/10 py-4">
         {stats.map(([title, value]) => <div className="min-w-28 flex-1" key={title}>
