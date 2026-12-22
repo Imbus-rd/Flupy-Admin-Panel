@@ -601,8 +601,9 @@ export default function InspectionsPage() {
         {!!detail.tools.length && <><h3 className="mt-6 text-base font-semibold">{t("inspectionTools")}</h3><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{detail.tools.map((tool) => <div key={tool.toolId} className={`rounded-lg border bg-[#0b111b] px-3 py-2 text-sm ${tool.hasTool ? "border-teal-400/20 text-teal-200" : "border-rose-400/20 text-rose-200"}`}>{tool.toolName}: {tool.hasTool ? t("yes") : t("no")}</div>)}</div></>}
         {!!detail.photos.length && <><h3 className="mt-6 text-base font-semibold">{t("inspectionPhotos")}</h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {detail.photos.map((photo, index) => <button type="button" onClick={() => setPhotoViewerIndex(index)} key={photo.id} className="min-w-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#0b111b] text-left hover:border-teal-400/40">
-              <Image unoptimized src={mediaUrl(photo.photoUrl)} alt={inspectionPhotoTitle(photo, t(`inspectionPhoto${photo.photoType}`), locale)} width={900} height={650} className="aspect-[4/3] w-full object-cover" />
+            {detail.photos.map((photo, index) => <button type="button" disabled={!photo.photoUrl} onClick={() => setPhotoViewerIndex(index)} key={photo.id} className="min-w-0 overflow-hidden rounded-lg border border-white/[0.08] bg-[#0b111b] text-left hover:border-teal-400/40">
+              {photo.photoUrl ? <Image unoptimized src={mediaUrl(photo.photoUrl)} alt={inspectionPhotoTitle(photo, t(`inspectionPhoto${photo.photoType}`), locale)} width={900} height={650} className="aspect-[4/3] w-full object-cover" />
+                : <span className="block p-4 text-slate-400">{locale === "es" ? "Imagen eliminada" : "Image deleted"}</span>}
               <div className="p-3"><p className="text-xs text-slate-400">{inspectionPhotoTitle(photo, t(`inspectionPhoto${photo.photoType}`), locale)}</p><InspectionPhotoReview photo={photo} locale={locale} /></div>
             </button>)}
           </div>
@@ -610,8 +611,8 @@ export default function InspectionsPage() {
       </div>
     </div>}
     {detail && photoViewerIndex != null && <InspectionPhotoLightbox
-      photos={detail.photos}
-      initialIndex={photoViewerIndex}
+      photos={detail.photos.filter(photo => photo.photoUrl)}
+      initialIndex={detail.photos.slice(0,photoViewerIndex).filter(photo => photo.photoUrl).length}
       imageUrl={(photo) => mediaUrl(photo.photoUrl)}
       photoLabel={(photo) => inspectionPhotoTitle(photo, t(`inspectionPhoto${photo.photoType}`), locale)}
       closeLabel={t("close")}

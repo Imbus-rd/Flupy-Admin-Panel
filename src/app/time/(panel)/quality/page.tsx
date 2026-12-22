@@ -289,7 +289,7 @@ export default function QualityPage() {
             feComment?: string | null;
           }[];
         }>(`/admin/quality/${q.id}`, { token });
-        const photos = (detail.photos || []).map((p) => ({
+        const photos = (detail.photos || []).filter(p => p.photoUrl).map((p) => ({
           id: p.id,
           photoUrl: p.photoUrl,
           photoType: p.photoType,

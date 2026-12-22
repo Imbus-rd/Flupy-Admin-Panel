@@ -9,9 +9,11 @@ type Props = {
   value: string;
   onChange: (v: string) => void;
   openLabel: string;
+  min?: string;
+  max?: string;
 };
 
-export function CalendarDateField({ id, label, value, onChange, openLabel }: Props) {
+export function CalendarDateField({ id, label, value, onChange, openLabel, min, max }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const openPicker = (e?: MouseEvent<HTMLButtonElement>) => {
@@ -42,6 +44,8 @@ export function CalendarDateField({ id, label, value, onChange, openLabel }: Pro
           ref={inputRef}
           id={id}
           type="date"
+          min={min}
+          max={max}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete="off"

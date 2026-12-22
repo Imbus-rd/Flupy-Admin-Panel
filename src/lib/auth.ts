@@ -15,6 +15,10 @@ export type AdminEmployee = {
   region?: string | null;
 };
 
+export function canCleanPhotos(employee: AdminEmployee | null) {
+  return employee?.role === "ADMIN" && employee.employeeCode === "ADM001";
+}
+
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(TOKEN_KEY);
