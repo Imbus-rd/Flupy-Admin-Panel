@@ -12,7 +12,7 @@ import { CircleHelp } from "lucide-react";
 const nav = [
   { href: "/time/dashboard", key: "navDashboard" },
   { href: "/time/employees", key: "navEmployees" },
-  { href: "/time/attendance", key: "navAttendance" },
+  { href: "/time/operations", key: "navOperations" },
   { href: "/time/quality", key: "navQuality" },
   { href: "/time/quality-intelligence", key: "navQualityIntelligence" },
   { href: "/time/claro-quality", key: "navClaroQuality" },
@@ -33,7 +33,7 @@ const nav = [
 
 const supervisorPaths = new Set([
   "/time/dashboard",
-  "/time/attendance",
+  "/time/operations",
   "/time/quality",
   "/time/quality-intelligence",
   "/time/claro-quality",
@@ -77,7 +77,7 @@ export function TimeShell({ children }: { children: React.ReactNode }) {
             <Link href="/time/help" title={t("navHelp")} aria-label={t("navHelp")} className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/5 hover:text-white">
               <CircleHelp size={20} aria-hidden />
             </Link>
-            <LangSwitch className="hidden sm:inline-flex" />
+            <div className="hidden sm:flex"><LangSwitch /></div>
             <span className="hidden rounded-full border border-teal-400/25 bg-teal-400/10 px-2.5 py-1 text-[11px] font-medium tracking-wide text-teal-200/95 md:inline">
               {t("flupyTimeChip")}
             </span>
@@ -101,7 +101,7 @@ export function TimeShell({ children }: { children: React.ReactNode }) {
             <div className="flex gap-2 p-3 lg:flex-col lg:gap-0.5 lg:p-3">
               <div className="mb-2 flex items-start justify-between gap-2 px-2 lg:block">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{t("sidebarTitle")}</p>
+                  <p className="hidden text-xs font-semibold uppercase tracking-wider text-slate-500 lg:block">{t("sidebarTitle")}</p>
                   <p className="mt-1 hidden text-[11px] leading-relaxed text-slate-500 lg:block">{t("sidebarHint")}</p>
                 </div>
                 <LangSwitch className="shrink-0 lg:hidden" />
